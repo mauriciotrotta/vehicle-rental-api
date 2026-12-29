@@ -188,7 +188,7 @@ src/main/java/com/ironhack/vehiclerental
 
 ## Extra links
 
-- Project management board: _add the link to the task board here_
+- Project management board: [GitHub Project "Vehicle Rental API"](https://github.com/users/mauriciotrotta/projects/1) (cards are labelled `setup`, `model`, `security`, `api`, `testing`, `docs`, `presentation` and `bonus`; the full list is also in [`docs/project-tasks.md`](docs/project-tasks.md))
 - Presentation slides: [`docs/presentation`](docs/) _(add the file before the presentation)_
 - Postman collection: [`docs/vehicle-rental.postman_collection.json`](docs/vehicle-rental.postman_collection.json)
 
