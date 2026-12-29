@@ -1,0 +1,340 @@
+{
+  "info": {
+    "name": "Vehicle Rental API",
+    "description": "Run the folders in order: 1 Auth, 2 Vehicles, 3 Customers, 4 Rentals, 5 Security checks. Set the variables adminEmail and adminPassword to the admin account created at startup. Tokens and ids are saved automatically by the test scripts.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "adminEmail", "value": "admin@vehiclerental.local" },
+    { "key": "adminPassword", "value": "" },
+    { "key": "userEmail", "value": "postman.user@example.com" },
+    { "key": "userPassword", "value": "password123" },
+    { "key": "adminToken", "value": "" },
+    { "key": "userToken", "value": "" },
+    { "key": "vehicleId", "value": "" },
+    { "key": "customerId", "value": "" },
+    { "key": "rentalId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1 Auth",
+      "item": [
+        {
+          "name": "Register customer",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('201 Created', () => pm.response.to.have.status(201));",
+            "pm.collectionVariables.set('userToken', pm.response.json().accessToken);"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{userPassword}}\",\n  \"fullName\": \"Postman User\",\n  \"driverLicense\": \"LIC-POSTMAN\"\n}" }
+          }
+        },
+        {
+          "name": "Register invalid (400)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"not-an-email\",\n  \"password\": \"1\",\n  \"fullName\": \"\"\n}" }
+          }
+        },
+        {
+          "name": "Login admin",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.collectionVariables.set('adminToken', pm.response.json().accessToken);"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}" }
+          }
+        },
+        {
+          "name": "Login wrong password (401)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"wrong-password\"\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 Vehicles",
+      "item": [
+        {
+          "name": "Create car (admin)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('201 Created', () => pm.response.to.have.status(201));",
+            "pm.collectionVariables.set('vehicleId', pm.response.json().id);"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/vehicles",
+            "body": { "mode": "raw", "raw": "{\n  \"type\": \"CAR\",\n  \"brand\": \"Toyota\",\n  \"model\": \"Corolla\",\n  \"year\": 2024,\n  \"plate\": \"PM-{{$randomInt}}\",\n  \"dailyRate\": 45.00,\n  \"seats\": 5,\n  \"transmission\": \"AUTOMATIC\"\n}" }
+          }
+        },
+        {
+          "name": "Create motorbike (admin)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('201 Created', () => pm.response.to.have.status(201));"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/vehicles",
+            "body": { "mode": "raw", "raw": "{\n  \"type\": \"MOTORBIKE\",\n  \"brand\": \"Yamaha\",\n  \"model\": \"MT-07\",\n  \"year\": 2023,\n  \"plate\": \"PM-{{$randomInt}}\",\n  \"dailyRate\": 30.00,\n  \"engineCc\": 689\n}" }
+          }
+        },
+        {
+          "name": "Create van (admin)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('201 Created', () => pm.response.to.have.status(201));"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/vehicles",
+            "body": { "mode": "raw", "raw": "{\n  \"type\": \"VAN\",\n  \"brand\": \"Ford\",\n  \"model\": \"Transit\",\n  \"year\": 2022,\n  \"plate\": \"PM-{{$randomInt}}\",\n  \"dailyRate\": 70.00,\n  \"cargoCapacityKg\": 1200\n}" }
+          }
+        },
+        {
+          "name": "Create car missing seats (400)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/vehicles",
+            "body": { "mode": "raw", "raw": "{\n  \"type\": \"CAR\",\n  \"brand\": \"Seat\",\n  \"model\": \"Ibiza\",\n  \"year\": 2021,\n  \"plate\": \"PM-BAD-{{$randomInt}}\",\n  \"dailyRate\": 35.00\n}" }
+          }
+        },
+        {
+          "name": "List vehicles (user)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('has vehicles', () => pm.expect(pm.response.json().length).to.be.above(0));"
+          ] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }], "url": "{{baseUrl}}/api/vehicles" }
+        },
+        {
+          "name": "List available vehicles (filter)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+          ] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }], "url": { "raw": "{{baseUrl}}/api/vehicles?status=AVAILABLE", "host": ["{{baseUrl}}"], "path": ["api", "vehicles"], "query": [{ "key": "status", "value": "AVAILABLE" }] } }
+        },
+        {
+          "name": "Get vehicle by id",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+          ] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }], "url": "{{baseUrl}}/api/vehicles/{{vehicleId}}" }
+        },
+        {
+          "name": "Get vehicle not found (404)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+          ] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }], "url": "{{baseUrl}}/api/vehicles/999999" }
+        },
+        {
+          "name": "Update vehicle (admin)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('rate updated', () => pm.expect(Number(pm.response.json().dailyRate)).to.eql(50));"
+          ] } }],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/vehicles/{{vehicleId}}",
+            "body": { "mode": "raw", "raw": "{\n  \"type\": \"CAR\",\n  \"brand\": \"Toyota\",\n  \"model\": \"Corolla\",\n  \"year\": 2024,\n  \"plate\": \"PM-UPD-{{$randomInt}}\",\n  \"dailyRate\": 50.00,\n  \"seats\": 5,\n  \"transmission\": \"AUTOMATIC\"\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 Customers",
+      "item": [
+        {
+          "name": "My profile",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.collectionVariables.set('customerId', pm.response.json().id);"
+          ] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }], "url": "{{baseUrl}}/api/customers/me" }
+        },
+        {
+          "name": "Update my profile",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+          ] } }],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{userToken}}" }],
+            "url": "{{baseUrl}}/api/customers/{{customerId}}",
+            "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Postman User Updated\",\n  \"phone\": \"+34600000000\",\n  \"driverLicense\": \"LIC-POSTMAN\"\n}" }
+          }
+        },
+        {
+          "name": "List customers (admin)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+          ] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/api/customers" }
+        }
+      ]
+    },
+    {
+      "name": "4 Rentals",
+      "item": [
+        {
+          "name": "Create rental (user)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('201 Created', () => pm.response.to.have.status(201));",
+            "pm.collectionVariables.set('rentalId', pm.response.json().id);",
+            "pm.test('price is 3 days x 50', () => pm.expect(Number(pm.response.json().totalPrice)).to.eql(150));"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{userToken}}" }],
+            "url": "{{baseUrl}}/api/rentals",
+            "body": { "mode": "raw", "raw": "{\n  \"vehicleId\": {{vehicleId}},\n  \"startDate\": \"2030-06-10\",\n  \"endDate\": \"2030-06-12\"\n}" }
+          }
+        },
+        {
+          "name": "Overlapping rental (409)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('409 Conflict', () => pm.response.to.have.status(409));"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{userToken}}" }],
+            "url": "{{baseUrl}}/api/rentals",
+            "body": { "mode": "raw", "raw": "{\n  \"vehicleId\": {{vehicleId}},\n  \"startDate\": \"2030-06-11\",\n  \"endDate\": \"2030-06-14\"\n}" }
+          }
+        },
+        {
+          "name": "Rental in the past (400)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{userToken}}" }],
+            "url": "{{baseUrl}}/api/rentals",
+            "body": { "mode": "raw", "raw": "{\n  \"vehicleId\": {{vehicleId}},\n  \"startDate\": \"2020-01-01\",\n  \"endDate\": \"2020-01-03\"\n}" }
+          }
+        },
+        {
+          "name": "My rentals (user)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+          ] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }], "url": "{{baseUrl}}/api/rentals" }
+        },
+        {
+          "name": "Get rental by id",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+          ] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }], "url": "{{baseUrl}}/api/rentals/{{rentalId}}" }
+        },
+        {
+          "name": "Complete rental (admin)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('status COMPLETED', () => pm.expect(pm.response.json().status).to.eql('COMPLETED'));"
+          ] } }],
+          "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/api/rentals/{{rentalId}}/complete" }
+        },
+        {
+          "name": "Cancel completed rental (409)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('409 Conflict', () => pm.response.to.have.status(409));"
+          ] } }],
+          "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }], "url": "{{baseUrl}}/api/rentals/{{rentalId}}/cancel" }
+        }
+      ]
+    },
+    {
+      "name": "5 Security checks",
+      "item": [
+        {
+          "name": "No token (401)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+          ] } }],
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/vehicles" }
+        },
+        {
+          "name": "Invalid token (401)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+          ] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer not.a.token" }], "url": "{{baseUrl}}/api/vehicles" }
+        },
+        {
+          "name": "User creates vehicle (403)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('403 Forbidden', () => pm.response.to.have.status(403));"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{userToken}}" }],
+            "url": "{{baseUrl}}/api/vehicles",
+            "body": { "mode": "raw", "raw": "{\n  \"type\": \"VAN\",\n  \"brand\": \"X\",\n  \"model\": \"Y\",\n  \"year\": 2022,\n  \"plate\": \"NOPE-{{$randomInt}}\",\n  \"dailyRate\": 10,\n  \"cargoCapacityKg\": 100\n}" }
+          }
+        },
+        {
+          "name": "User lists all customers (403)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('403 Forbidden', () => pm.response.to.have.status(403));"
+          ] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }], "url": "{{baseUrl}}/api/customers" }
+        },
+        {
+          "name": "User completes a rental (403)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('403 Forbidden', () => pm.response.to.have.status(403));"
+          ] } }],
+          "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }], "url": "{{baseUrl}}/api/rentals/{{rentalId}}/complete" }
+        }
+      ]
+    },
+    {
+      "name": "6 Cleanup (DELETE)",
+      "item": [
+        {
+          "name": "Delete vehicle with rentals (409)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('409 Conflict', () => pm.response.to.have.status(409));"
+          ] } }],
+          "request": { "method": "DELETE", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/api/vehicles/{{vehicleId}}" }
+        },
+        {
+          "name": "Delete customer with rentals (409)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('409 Conflict', () => pm.response.to.have.status(409));"
+          ] } }],
+          "request": { "method": "DELETE", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/api/customers/{{customerId}}" }
+        }
+      ]
+    }
+  ]
+}
