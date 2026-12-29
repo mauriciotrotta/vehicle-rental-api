@@ -56,7 +56,7 @@ class AuthIntegrationTest {
         String token = com.jayway.jsonpath.JsonPath.read(response, "$.accessToken");
 
         mockMvc.perform(get("/api/vehicles").header("Authorization", "Bearer " + token))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isOk());
     }
 
     @Test
